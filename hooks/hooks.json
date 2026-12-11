@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "py -3 \"${CLAUDE_PLUGIN_ROOT}/launch.py\" --prepare", "timeout": 300 }
+        ]
+      }
+    ]
+  }
+}

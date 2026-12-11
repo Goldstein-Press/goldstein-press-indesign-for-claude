@@ -1,0 +1,14 @@
+{
+  "name": "goldstein-press",
+  "owner": { "name": "Goldstein Press" },
+  "metadata": { "description": "Claude plugins from Goldstein Press" },
+  "plugins": [
+    {
+      "name": "goldstein-press-indesign",
+      "source": "./",
+      "description": "Drive Adobe InDesign from Claude on Windows, with Hebrew-safe proofing, styles, layout and Word import.",
+      "version": "0.7.0",
+      "category": "productivity"
+    }
+  ]
+}

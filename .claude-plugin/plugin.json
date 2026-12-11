@@ -1,0 +1,7 @@
+{
+  "name": "goldstein-press-indesign",
+  "version": "0.7.0",
+  "description": "Drive Adobe InDesign from Claude on Windows: text, styles, layout, books, Word import, tables of contents, and Hebrew-safe proofing and audits for publications that mix English with pointed Hebrew.",
+  "author": { "name": "Goldstein Press" },
+  "keywords": ["indesign", "hebrew", "typesetting", "proofing", "layout", "publishing"]
+}

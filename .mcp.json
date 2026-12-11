@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "indesign": {
+      "command": "py",
+      "args": ["-3", "${CLAUDE_PLUGIN_ROOT}/launch.py"],
+      "env": { "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1" }
+    }
+  }
+}
