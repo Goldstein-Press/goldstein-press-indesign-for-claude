@@ -16,6 +16,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import venv
 from pathlib import Path
@@ -85,8 +86,14 @@ def ensure_env() -> Path:
         venv.EnvBuilder(with_pip=True).create(env)
         py = env_python(env)
         # pip's output goes to stderr: stdout is reserved for the MCP protocol
-        subprocess.run([str(py), "-m", "pip", "install", "--quiet", "--disable-pip-version-check", str(ROOT)],
-                       check=True, stdout=sys.stderr, stderr=sys.stderr)
+        # Build from a private copy: pip writes build/ and egg-info beside the source, and
+        # two setups sharing the plugin folder (two apps starting after an update) collide.
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            shutil.copy(ROOT / "pyproject.toml", tmp)
+            shutil.copytree(ROOT / "indesign_mcp", Path(tmp) / "indesign_mcp",
+                            ignore=shutil.ignore_patterns("__pycache__"))
+            subprocess.run([str(py), "-m", "pip", "install", "--quiet", "--disable-pip-version-check", tmp],
+                           check=True, stdout=sys.stderr, stderr=sys.stderr)
         ready.write_text(stamp)
         for old in base.glob("env-*"):          # drop environments from earlier versions
             if old != env:

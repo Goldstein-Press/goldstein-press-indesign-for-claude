@@ -14,7 +14,7 @@ You also need:
 In Claude Code, run:
 
 ```
-/plugin marketplace add Goldstein-Press/claude-plugins
+/plugin marketplace add Goldstein-Press/goldstein-press-indesign-for-claude
 /plugin install goldstein-press-indesign@goldstein-press
 ```
 
