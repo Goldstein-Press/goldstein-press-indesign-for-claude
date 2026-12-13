@@ -1,6 +1,6 @@
 # Goldstein Press InDesign for Claude
 
-A Claude plugin that lets Claude work in Adobe InDesign on your Windows PC. It bundles an MCP server with a skill that teaches Claude how to use it. Claude can read and edit text, build and apply styles, lay out pages and books, import Word files, generate tables of contents, proof against a source, and check its work through page previews. It's built for publications that mix English with pointed Hebrew (nikkud and te'amim).
+A Claude plugin that lets Claude work in Adobe InDesign on your Windows PC. It bundles an MCP server with a skill that teaches Claude how to use it. Claude can read and edit text, build and apply styles, lay out pages and books, import Word files, generate tables of contents, proof against a source, and check its work through page previews. It's specifically built for publications that mix English with pointed Hebrew (nikkud and te'amim), but has wider applications.
 
 ## Install
 
