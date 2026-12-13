@@ -12,6 +12,7 @@ SessionStart hook, so the first MCP start doesn't time out while installing).
 from __future__ import annotations
 
 import hashlib
+import msvcrt
 import os
 import shutil
 import subprocess
@@ -19,6 +20,7 @@ import sys
 import tempfile
 import time
 import venv
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -61,47 +63,58 @@ def ensure_env() -> Path:
         return env_python(env)
 
     base.mkdir(parents=True, exist_ok=True)
-    lock = base / ".lock"
-    deadline = time.time() + 600
-    while True:                      # another Claude session may be installing right now
-        try:
-            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.close(fd)
-            break
-        except FileExistsError:
-            if ready.exists():
-                return env_python(env)
-            if time.time() - lock.stat().st_mtime > 900:      # stale lock from a crashed install
-                lock.unlink(missing_ok=True)
-                continue
-            if time.time() > deadline:
-                log("timed out waiting for another install to finish")
-                sys.exit(1)
-            time.sleep(1)
+    with setup_lock(base / ".setup-lock", ready):
+        return build_env(base, env, ready, stamp)
+
+
+@contextmanager
+def setup_lock(path: Path, ready: Path):
+    """One setup at a time. The operating system holds the lock, so it is released when its
+    owner ends, however it ends (Claude stops a server that takes too long to start).
+    The file itself stays behind and means nothing by being there."""
+    fd = os.open(path, os.O_RDWR | os.O_CREAT)
+    locked = False
     try:
-        if ready.exists():
-            return env_python(env)
-        log("setting up the InDesign server (first run or after an update; about a minute)...")
-        shutil.rmtree(env, ignore_errors=True)
-        venv.EnvBuilder(with_pip=True).create(env)
-        py = env_python(env)
-        # pip's output goes to stderr: stdout is reserved for the MCP protocol
-        # Build from a private copy: pip writes build/ and egg-info beside the source, and
-        # two setups sharing the plugin folder (two apps starting after an update) collide.
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-            shutil.copy(ROOT / "pyproject.toml", tmp)
-            shutil.copytree(ROOT / "indesign_mcp", Path(tmp) / "indesign_mcp",
-                            ignore=shutil.ignore_patterns("__pycache__"))
-            subprocess.run([str(py), "-m", "pip", "install", "--quiet", "--disable-pip-version-check", tmp],
-                           check=True, stdout=sys.stderr, stderr=sys.stderr)
-        ready.write_text(stamp)
-        for old in base.glob("env-*"):          # drop environments from earlier versions
-            if old != env:
-                shutil.rmtree(old, ignore_errors=True)
-        log("ready")
-        return py
+        deadline = time.time() + 600
+        while not ready.exists():      # another Claude session may be installing right now
+            try:
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                locked = True
+                break
+            except OSError:
+                if time.time() > deadline:
+                    log("timed out waiting for another install to finish")
+                    sys.exit(1)
+                time.sleep(1)
+        yield
     finally:
-        lock.unlink(missing_ok=True)
+        if locked:
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        os.close(fd)
+
+
+def build_env(base: Path, env: Path, ready: Path, stamp: str) -> Path:
+    if ready.exists():
+        return env_python(env)
+    log("setting up the InDesign server (first run or after an update; about a minute)...")
+    shutil.rmtree(env, ignore_errors=True)
+    venv.EnvBuilder(with_pip=True).create(env)
+    py = env_python(env)
+    # pip's output goes to stderr: stdout is reserved for the MCP protocol
+    # Build from a private copy: pip writes build/ and egg-info beside the source, and
+    # two setups sharing the plugin folder (two apps starting after an update) collide.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        shutil.copy(ROOT / "pyproject.toml", tmp)
+        shutil.copytree(ROOT / "indesign_mcp", Path(tmp) / "indesign_mcp",
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        subprocess.run([str(py), "-m", "pip", "install", "--quiet", "--disable-pip-version-check", tmp],
+                       check=True, stdout=sys.stderr, stderr=sys.stderr)
+    ready.write_text(stamp)
+    for old in base.glob("env-*"):          # drop environments from earlier versions
+        if old != env:
+            shutil.rmtree(old, ignore_errors=True)
+    log("ready")
+    return py
 
 
 def main() -> None:

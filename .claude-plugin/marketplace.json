@@ -11,7 +11,7 @@
       "name": "goldstein-press-indesign",
       "source": "./",
       "description": "Drive Adobe InDesign from Claude on Windows, with Hebrew-safe proofing, styles, layout and Word import.",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "category": "productivity"
     }
   ]
